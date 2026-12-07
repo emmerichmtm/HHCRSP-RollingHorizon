@@ -6,7 +6,6 @@
   "comparison_cpu": "Intel Core Ultra 9 275HX",
   "comparison_passmark_single_thread": 4693,
   "score_ratio": 1.922572716099959,
-  "initial_55_minutes_projection": 28.60750053270829,
   "assumptions": [
     "Proportional scaling with published average single-thread score.",
     "Same model, solver build and comparable search work.",
@@ -48,3 +47,4 @@
     26.934747266665926
   ]
 }
+
