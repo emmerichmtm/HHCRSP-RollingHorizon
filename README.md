@@ -23,13 +23,22 @@ python python/test_model.py
 python python/run_instance.py --instance A1 --seconds 60
 ```
 
-The A1 baseline objective is approximately 218.198550. A valid solution contains complete routes and service starts, six independently recomputed measures, solver status, lower bound and relative gap. The eight regression tests cover important scheduling invariants, not just solver completion.
+The A1 baseline objective is approximately 218.198550. A valid solution contains complete routes and service starts, six independently recomputed measures, solver status, lower bound and relative gap. The eleven regression tests cover important scheduling invariants and the optional incumbent bounds.
 
 To give the larger B1 instance twenty minutes:
 
 ```sh
 python python/run_instance.py --instance B1 --seconds 1200
 ```
+
+Then use the independently validated incumbent to tighten start-time bounds in an additional ten-minute solve:
+
+```sh
+python python/run_instance.py --instance B1 --seconds 600 --incumbent results/B1_1200s.json
+python python/summarize_b1.py
+```
+
+This is a sequential experiment with 1800 seconds of requested optimization time. It does not pass a warm start to HiGHS. The additional bounds use the original equal-third objective and preserve improving schedules. They do not turn soft patient deadlines into hard limits.
 
 Results are saved under `results/`. A time-limited incumbent must not be called optimal. Read its validation flag, status and gap. Timings and alternate optimal schedules can vary across machines and solver builds.
 
@@ -68,3 +77,11 @@ Mankowska, D. S., Meisel, F., and Bierwirth, C. (2014). *The home health care ro
 
 The new Python code is released under the MIT license. The separate book chapter, earlier manuscripts, prompt and publisher template are not part of this software release. Software preparation used AI assistance. The repository records a reproducible research prototype and makes no claim of clinical validation or editorial acceptance.
 
+## Preserved B1 comparisons
+
+| Run | Seconds | Objective | Lower bound | Gap |
+|---|---:|---:|---:|---:|
+| Original | 60.1 | 1676.326 | 320.684 | 80.87% |
+| Longer run | 1200.1 | 462.429 | 366.738 | 20.69% |
+
+All listed schedules are independently validated. Each gap is the certificate from that run. The original paper reports a heuristic value of 458.9. Different hardware and search budgets prevent a controlled speed comparison.
