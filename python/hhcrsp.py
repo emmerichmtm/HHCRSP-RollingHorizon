@@ -45,7 +45,7 @@ class MILP:
         j=len(self.lb); self.lb.append(lo); self.ub.append(hi); self.integer.append(integer); return j
     def con(self,row,lo=-np.inf,hi=np.inf):
         self.rows.append(row); self.lower.append(lo); self.upper.append(hi)
-    def solve(self,c,limit=60):
+    def solve(self,c,limit=60,solver_log=False):
         row=[]; col=[]; val=[]
         for i,r in enumerate(self.rows):
             for j,v in r.items(): row.append(i); col.append(j); val.append(v)
@@ -55,7 +55,7 @@ class MILP:
         t=time.perf_counter()
         res=milp(obj,integrality=np.array(self.integer),bounds=Bounds(self.lb,self.ub),
                  constraints=LinearConstraint(mat,self.lower,self.upper),
-                 options=dict(time_limit=float(limit),mip_rel_gap=1e-7))
+                 options=dict(time_limit=float(limit),mip_rel_gap=1e-7,disp=solver_log))
         return res,time.perf_counter()-t
 
 
@@ -69,7 +69,7 @@ def combine(expressions,weights):
 def solve(ins, active=None, origins=None, available=None, history=None, previous=None,
           fixed=None, completed=None, weights=(1/3,1/3,1/3,0,0,0), limit=60,
           mode='weighted', aspiration=None, reservation=None, epsilon=None, loose_m=False,
-          baseline_cutoff=None):
+          baseline_cutoff=None, solver_log=False):
     # This optional bound is valid for the unchanged static equal-third objective.
     # The caller must supply the objective of an independently validated incumbent.
     if baseline_cutoff is not None:
@@ -156,7 +156,7 @@ def solve(ins, active=None, origins=None, available=None, history=None, previous
             row={j:scales[q]*v for j,v in expr[q].items()}; row[eta]=-1
             m.con(row,hi=scales[q]*aspiration[q])
         c=combine(expr,0.001*scales); c[eta]=1
-    res,seconds=m.solve(c,limit)
+    res,seconds=m.solve(c,limit,solver_log)
     if res.x is None: return dict(status=int(res.status),message=res.message,seconds=seconds,validated=False)
     routes=[]; schedule={}
     for v in range(k):

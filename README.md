@@ -23,7 +23,7 @@ python -m unittest discover -s python
 python python/run_instance.py --instance A1 --seconds 60
 ```
 
-The A1 baseline objective is approximately 218.198550. A valid solution contains complete routes and service starts, six independently recomputed measures, solver status, lower bound and relative gap. The thirteen regression tests cover important scheduling invariants and the optional incumbent bounds.
+The A1 baseline objective is approximately 218.198550. A valid solution contains complete routes and service starts, six independently recomputed measures, solver status, lower bound and relative gap. The fourteen regression tests cover important scheduling invariants and the optional incumbent bounds.
 
 To give the larger B1 instance twenty minutes:
 
@@ -92,18 +92,41 @@ The additional 600-second experiment with incumbent-based bounds returned no new
 
 Run `python python/plot_pareto.py` to redraw the stacked-bar comparison from stored results without solving any model. The figure shows eight distinct six-objective profiles from the 13 recorded runs, ordered by distance. Its segments show distance, total tardiness and unfamiliarity, each scaled from its observed minimum to maximum. Raw values remain beside the bars. Total bar length is not a decision-maker ranking. `results/pareto_comparison.csv` records the original IDs, duplicate groups, displayed measures and normalized values. `results/pareto_display_scales.json` makes the display scales explicit. The other three objectives remain in the comparison CSV and schedule navigator.
 
-## Larger rolling-horizon example
+## Two rolling-horizon examples
 
-The B1 extension has five caregivers, 25 patients and 33 service operations. It starts with 21 known patients, reveals patients 6 and 3 at minute 180, and reveals patients 1 and 4 at minute 300. All four requests arrive before their original earliest service times. Original benchmark data are unchanged. The example uses policy-D weights, familiarity seed 11, deterministic original durations and no additional freeze interval. Travel and services already begun remain committed.
+The chapter retains the smaller A1 example first: three caregivers, ten patients and thirteen service operations. It compares four policies over three seeds and three successive days per seed. The larger B1 example follows, with five caregivers, 25 patients and 33 operations. Both preserve the Mankowska baseline's qualifications, soft latest starts, hard earliest starts, distinct caregivers and clinical lag bounds.
+
+The B1 extension starts with 21 known patients, reveals patients 6 and 3 at minute 180, and reveals patients 1 and 4 at minute 300. All four requests arrive before their original earliest service times. Original benchmark data are unchanged. The example uses policy-D weights, familiarity seed 11, deterministic original durations and no additional freeze interval. Travel and services already begun remain committed.
 
 ```sh
-python python/rolling_example.py --seconds 1800
-python python/summarize_rolling.py
-python -m unittest discover -s python -p test_rolling.py -v
+python python/rolling_example.py --seconds 3600 --initial-seconds 3300 --solver-log
+python python/summarize_rolling.py --compare results/B1_rolling_1800s.json
+python -m unittest discover -s python
 ```
 
-The 1800-second budget is shared across the three epochs. It is not a separate 30-minute cap for every optimization. The runner checkpoints every decision in `results/B1_rolling_1800s.json`. A feasible constructive fallback is independently validated before each call and retained if the optimizer fails to improve it. It is not passed to HiGHS as a warm start. Existing announced work is retained in the fallback and new single-service requests are appended.
+The 3600-second wall-clock budget covers the three epochs together. The first call receives at most 3300 seconds. Later calls share the actual remaining budget. The runner checkpoints every decision in `results/B1_rolling_3600s.json`. The original 1800-second-budget run is preserved. To repeat that allocation, use `--seconds 1800` without `--initial-seconds`. To draw the old result, pass `--input results/B1_rolling_1800s.json` to the summarizer.
 
-The summary command independently validates the stored schedules and writes the epoch table, visit-level CSV, manuscript summary and three-panel figure. The figure distinguishes committed work, adjustable visits and new requests. Its final panel labels patients, including repeated numbers for double services. Bounds and gaps apply to the individual residual objectives, not to an optimal online policy. The physical simulation clock is paused during optimization, so this is not a real-time deployment guarantee.
+A feasible constructive fallback is independently validated before each call and retained if the optimizer fails to improve it. It is not passed to HiGHS as a warm start. Existing announced work is retained in the fallback and new single-service requests are appended. The extended solve starts afresh and does not resume a saved search tree.
 
-The recorded B1 rolling run used 664.4 seconds in total (11.1 minutes). The initial residual solution has an 18.34% gap. The minute-180 and minute-300 solves report optimal status within the requested relative tolerance. All 33 operations are served, with distance 1340.046, total tardiness 139.663 minutes, maximum tardiness 82.822 minutes and unfamiliarity 6. There are no caregiver-assignment revisions and 146.119 minutes of cumulative appointment-time revisions. The result file records the original input checksum instead of redistributing the input matrix.
+| Total budget | Initial solve (seconds) | Initial objective | Lower bound | Gap |
+|---|---:|---:|---:|---:|
+| 30 minutes | 599.0 | 539.768 | 440.764 | 18.34% |
+| 60 minutes | 2401.8 | 513.669 | 513.669 | 0.00% |
+
+The extended episode used 2424.1 seconds (40.4 minutes). All 33 operations are served, with distance 1442.064, total tardiness 42.826 minutes, maximum tardiness 16.620 minutes and unfamiliarity 3.000. There are 0 caregiver-assignment revisions and 156.823 minutes of accumulated absolute appointment-time revisions. Per-epoch status and gaps are stored in `results/rolling_B1_epochs.csv`. The independent validator checks both the residual plans and their reconstruction with retained prefixes.
+
+Only the initial states are identical between the budget runs. Later residual problems may differ because different initial plans produce different commitments. The bounds certify each residual optimization, not an optimal online policy or a clairvoyant full-day solution. Physical simulation time is paused while optimizing. The result files contain the original input checksum rather than redistributing the input matrix.
+
+## Laptop and prospective hardware improvement
+
+The measured machine is a Lenovo ThinkPad T14s Gen 1, AMD Ryzen 7 PRO 4750U, 8 cores and 16 threads, 16 GiB DDR4-3200 RAM, Windows 11 Pro 64 bit. Manufacturer CPU frequencies are 1.7 GHz base and up to 4.1 GHz boost, not measured sustained clocks. Python 3.13.15, NumPy 2.5.5, SciPy 1.18.1 and bundled HiGHS 1.12.0 were used. The optimization uses the CPU without GPU acceleration.
+
+For an illustrative high-performance laptop with a Core Ultra 9 275HX and 32 GiB DDR5 memory, the published single-thread score ratio is 4693/2441 = 1.923. Proportional scaling would reduce the measured 40.0-minute initial search to 20.8 minutes, about 48% less time. This is a general-benchmark estimate, not a measured HHCRSP improvement. The entire recorded extended episode would project to 21.0 minutes under the same assumption. A sub-30-minute response is a plausible target, which must be tested at the same objective and gap. A controlled comparison should use the same validated objective and gap, rather than simply leaving the time limit unchanged.
+
+PassMark sources, accessed 7 December 2026: [Ryzen 7 PRO 4750U](https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+PRO+4750U) and [Core Ultra 9 275HX](https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+Ultra+9+275HX). [HiGHS 1.12.0 documentation](https://github.com/ERGO-Code/HiGHS/blob/v1.12.0/docs/src/parallel.md) describes the limited parallelism of this recorded MIP solver version. Runtime cannot be predicted simply from total core count or RAM capacity. Cooling, power, memory behavior, competing workloads and search paths need direct measurement. Assumed speedups of 1.5 to 2.0 put the entire 40.4-minute episode between 26.9 and 20.2 minutes. This is an illustrative sensitivity range, not a confidence interval. Details are recorded in `results/hardware_observation.json` and `results/hardware_estimate.json`.
+
+## First working open-source prototype and future tests
+
+This is a first working prototype with fully open-source software. New code is MIT licensed, and optimization uses open-source SciPy/HiGHS. It requires neither Gurobi nor CPLEX. The benchmark data retain their original attribution and are not relicensed with the code.
+
+Systematic robustness and reliability testing remains future work. Planned robustness tests vary travel and service uncertainty, request bursts and caregiver absence on shared event streams. Reliability tests should inject interrupted solves, invalid inputs and restart failures, then measure preservation of commitments, feasible-plan recovery, failure reporting and runtime distributions. Current regression checks and schedule validation establish particular implementation properties. They do not establish clinical reliability. The saved states, checkpoints and feasible fallbacks supply a reproducible starting point for the broader study.

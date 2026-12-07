@@ -1,0 +1,35 @@
+{
+  "observed_date": "2026-12-07",
+  "cpu": {
+    "Name": "AMD Ryzen 7 PRO 4750U with Radeon Graphics",
+    "NumberOfCores": 8,
+    "NumberOfLogicalProcessors": 16,
+    "MaxClockSpeed": 1700
+  },
+  "system": {
+    "Manufacturer": "LENOVO",
+    "Model": "20UJS2RU00",
+    "TotalPhysicalMemory": 16349057024
+  },
+  "product": {
+    "Name": "20UJS2RU00",
+    "Version": "ThinkPad T14s Gen 1"
+  },
+  "os": {
+    "Caption": "Microsoft Windows 11 Pro",
+    "Version": "10.0.26200",
+    "OSArchitecture": "64-bit"
+  },
+  "memory_modules": [
+    {
+      "Capacity": 8589934592,
+      "Speed": 3200,
+      "ConfiguredClockSpeed": 3200
+    },
+    {
+      "Capacity": 8589934592,
+      "Speed": 3200,
+      "ConfiguredClockSpeed": 3200
+    }
+  ]
+}

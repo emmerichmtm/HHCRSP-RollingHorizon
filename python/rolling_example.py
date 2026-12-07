@@ -1,6 +1,6 @@
 """A budgeted rolling-horizon B1 example with five caregivers and 25 patients.
 
-Run: python python/rolling_example.py --seconds 1800
+Run: python python/rolling_example.py --seconds 3600 --initial-seconds 3300
 The total wall-clock budget covers all three optimization calls and state updates.
 The immutable benchmark is extended only by deterministic request-release times.
 """
@@ -91,9 +91,19 @@ def extend_feasible(ins, routes, schedule, origins, available, missing, history)
     return dict(routes=routes, schedule=schedule, origins=list(origins), available=list(available))
 
 
-def run(total_seconds=1800, output=None):
+def solver_budget(remaining, epochs_left, initial_seconds=None):
+    """Reserve bookkeeping time and, optionally, prioritize the first call."""
+    if initial_seconds is not None:
+        return max(0., min(initial_seconds, remaining - 1.))
+    return max(0., remaining / epochs_left - 1.)
+
+
+def run(total_seconds=1800, output=None, initial_seconds=None, solver_log=False):
     if not np.isfinite(total_seconds) or total_seconds <= 0:
         raise ValueError('The total budget must be positive and finite.')
+    if initial_seconds is not None and (not np.isfinite(initial_seconds)
+                                       or not 0 < initial_seconds < total_seconds):
+        raise ValueError('The initial allocation must be positive and below the total budget.')
     input_path = ROOT / 'data/InstanzCPLEX_HCSRP_25_1.txt'
     ins = load_instance(input_path)
     release = release_times(ins)
@@ -107,7 +117,8 @@ def run(total_seconds=1800, output=None):
     result = dict(instance_name=ins['name'], input_file='data/InstanzCPLEX_HCSRP_25_1.txt',
                   input_sha256=hashlib.sha256(input_path.read_bytes()).hexdigest(), release=release,
                   familiarity=[dict(patient=p, caregiver=v, value=x) for (p, v), x in history.items()],
-                  metadata=dict(total_budget_seconds=total_seconds, epochs=list(EPOCHS), seed=11,
+                  metadata=dict(total_budget_seconds=total_seconds, initial_allocation_seconds=initial_seconds,
+                                epochs=list(EPOCHS), seed=11,
                                 weights=WEIGHTS, freeze_minutes=0, python=platform.python_version(),
                                 scipy=scipy.__version__, numpy=np.__version__, platform=platform.platform(),
                                 timestamp_utc=datetime.now(timezone.utc).isoformat(),
@@ -146,7 +157,7 @@ def run(total_seconds=1800, output=None):
                                        history=history, previous=previous)
         fallback.update(validated=True, objective=float(np.dot(WEIGHTS, fallback['metrics'])))
         remaining = max(0., total_seconds - (time.perf_counter() - start))
-        limit = max(0., remaining/(len(EPOCHS)-number) - 1.)
+        limit = solver_budget(remaining, len(EPOCHS)-number, initial_seconds if number == 0 else None)
         print(f'Epoch {epoch}: {len(active)} residual operations, {len(committed)} committed. '
               f'Solver limit {limit:.2f} s. Validated fallback {fallback["objective"]:.3f}.', flush=True)
         checkpoint = dict(epoch=epoch, active=active, revealed=sorted(i for i in release if release[i] <= epoch),
@@ -158,7 +169,8 @@ def run(total_seconds=1800, output=None):
         dump(destination, result)
         if limit > .01:
             candidate = solve(ins, active=active, origins=origins, available=available, history=history,
-                              previous=previous, completed=committed, weights=WEIGHTS, limit=limit)
+                              previous=previous, completed=committed, weights=WEIGHTS, limit=limit,
+                              solver_log=solver_log)
         else:
             candidate = dict(status=1, validated=False, seconds=0, message='Total budget exhausted')
         use_candidate = candidate['validated'] and candidate['objective'] <= fallback['objective'] + 1e-6
@@ -199,6 +211,9 @@ def run(total_seconds=1800, output=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seconds', type=float, default=1800)
+    parser.add_argument('--initial-seconds', type=float,
+                        help='First-stage solver allocation. Later epochs share the remaining total budget.')
+    parser.add_argument('--solver-log', action='store_true', help='Print HiGHS progress.')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    run(args.seconds, args.output)
+    run(args.seconds, args.output, args.initial_seconds, args.solver_log)

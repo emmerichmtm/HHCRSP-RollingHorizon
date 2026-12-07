@@ -105,8 +105,9 @@ def build(source, root=ROOT):
             names.append(f"patient {ins['ops'][i]['patient']} to caregiver {int(caregiver)+1} at minute {start_time:.1f}")
         improvements = 100*(call['fallback_objective']-call['selected_objective'])/call['fallback_objective']
         if abs(call['fallback_objective']-call['selected_objective']) <= 1e-5:
-            comparison = ('The selected objective matches the validated append-only fallback within numerical tolerance. '
-                          'This replanning step therefore needs no substantive revision of the already announced appointments.')
+            comparison = 'The selected objective matches the validated append-only fallback within numerical tolerance. '
+            if max(abs(x) for x in call['solution']['metrics'][4:]) <= 2e-4:
+                comparison += 'The selected schedule makes no substantive revision of already announced appointments.'
         else:
             comparison = (f"The selected remaining-work objective is {improvements:.2f}\\% below the validated append-only fallback at that epoch. "
                           'This is a comparison with that particular feasible fallback, not an optimality claim.')
@@ -139,7 +140,7 @@ def build(source, root=ROOT):
             ax.axhspan(y-.25, y+2.25, color='#F1F5F7' if v%2 == 0 else 'white', zorder=0)
             loc, end = 0, 0
             label_end = [-np.inf, -np.inf]
-            min_space = xmax * .19/(6.3*.845)
+            min_space = xmax * .22/(6.3*.845)
             for i in route:
                 patient = ins['ops'][i]['patient']
                 start = sch[i][1]
@@ -157,7 +158,9 @@ def build(source, root=ROOT):
                 label_y = y+.90+1.0*tier
                 if call['epoch'] == calls[-1]['epoch'] or i in new:
                     ax.plot([center, label_x], [y+.21, label_y-.25], color='#718996', lw=.35)
-                    ax.text(label_x, label_y, str(patient), fontsize=9.5, ha='center', va='center')
+                    ax.text(label_x, label_y, str(patient), fontsize=9.5, ha='center', va='center',
+                            zorder=5, bbox=dict(facecolor='#F1F5F7' if v%2 == 0 else 'white',
+                                               edgecolor='none', pad=.2))
                 loc, end = patient, start+duration
             ax.plot([end, end+ins['d'][loc][0]], [y, y], color='#9AA9B3', lw=.7, ls=':', zorder=1)
         ax.axvline(call['epoch'], color='#7E4668', ls='--', lw=1)
@@ -183,8 +186,66 @@ def build(source, root=ROOT):
     return data, df
 
 
+def compare_initial(old_source, new_source, root=ROOT):
+    """Compare certificates for the identical initial problem, preserving both runs."""
+    records = [json.loads(Path(p).read_text()) for p in (old_source, new_source)]
+    old, new = records
+    for data in records:
+        if not data['complete']:
+            raise ValueError('A comparison requires two complete runs.')
+    for key in ('input_sha256', 'release', 'familiarity'):
+        if old[key] != new[key]:
+            raise ValueError(f'The initial problems differ: {key}')
+    if old['metadata']['weights'] != new['metadata']['weights']:
+        raise ValueError('The comparison requires identical weights.')
+    rows = []
+    ins = load_instance(ROOT / new['input_file'])
+    if hashlib.sha256((ROOT / new['input_file']).read_bytes()).hexdigest() != new['input_sha256']:
+        raise ValueError('Input checksum mismatch.')
+    history = {(q['patient'], q['caregiver']): q['value'] for q in new['familiarity']}
+    for data in records:
+        c = data['calls'][0]
+        for key in ('active', 'origins', 'available', 'previous', 'committed'):
+            if c[key] != old['calls'][0][key]:
+                raise ValueError(f'The initial states differ: {key}')
+        measured = validate(ins, c['solution'], active=c['active'], history=history)
+        np.testing.assert_allclose(np.dot(WEIGHTS, measured), c['selected_objective'], atol=2e-4, rtol=0)
+        rows.append(dict(budget_seconds=data['metadata']['total_budget_seconds'],
+                         initial_seconds=c['candidate']['seconds'], objective=c['selected_objective'],
+                         lower_bound=c['lower_bound'], gap=c['selected_gap'],
+                         episode_seconds=data['wall_seconds'], initial_status=c['candidate']['status']))
+    folder = root / 'results'
+    folder.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(folder/'rolling_B1_budget_comparison.csv', index=False)
+    lines = [r'\begin{table}[t]',
+             r'\caption{Effect of allocating more time to the same initial B1 rolling-horizon problem. Each row is an independently started run. Budget is the total episode cap. The remaining columns describe only the initial optimization.}',
+             r'\label{tab:rolling-budget}',
+             r'\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}rrrrr}', r'\toprule',
+             r'\rowcolor{ChapterTint} Budget (min) & Initial solve (s) & Objective & Bound & Gap (\%)\\\midrule']
+    for r in rows:
+        lines.append(f"{r['budget_seconds']/60:.0f} & {r['initial_seconds']:.1f} & {r['objective']:.3f} & {r['lower_bound']:.3f} & {100*r['gap']:.2f}"+r'\\')
+    lines += [r'\bottomrule', r'\end{tabular*}', r'\end{table}']
+    (folder/'rolling_B1_budget_table.tex').write_text('\n'.join(lines)+'\n')
+    a, b = rows
+    gain = 100*(a['objective']-b['objective'])/a['objective']
+    change = (f"The extended run reduces the initial weighted objective by {gain:.2f}\\%. " if gain > .001 else
+              'The two initial weighted objectives agree within the displayed precision. ' if abs(gain) <= .001 else
+              f"The extended run's initial weighted objective is {-gain:.2f}\\% higher. ")
+    text = (r'Table~\ref{tab:rolling-budget} separates solution quality from the optimality certificate. '
+            f"The relative gap changes from {100*a['gap']:.2f}\\% to {100*b['gap']:.2f}\\%. "
+            + change + f"The lower bound changes from {a['lower_bound']:.3f} to {b['lower_bound']:.3f}. "
+            'The relative gap is the incumbent objective minus the lower bound, divided by the absolute incumbent objective. '
+            'This comparison concerns the identical initial state. Later residual problems may differ because the two initial plans induce different commitments. '
+            'The longer run starts the solver afresh and does not resume a saved search tree or supply the earlier schedule as a warm start.\n')
+    (folder/'rolling_B1_budget_summary.tex').write_text(text)
+    return rows
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--input', type=Path, default=ROOT/'results/B1_rolling_1800s.json')
+    parser.add_argument('--input', type=Path, default=ROOT/'results/B1_rolling_3600s.json')
+    parser.add_argument('--compare', type=Path, help='Earlier result for an initial-stage budget comparison.')
     args = parser.parse_args()
     build(args.input)
+    if args.compare:
+        compare_initial(args.compare, args.input)

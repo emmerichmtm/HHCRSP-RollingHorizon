@@ -9,6 +9,15 @@ from hhcrsp import load_instance, validate
 
 
 class RollingExampleChecks(unittest.TestCase):
+    def test_initial_priority_leaves_remaining_budget_for_replanning(self):
+        self.assertEqual(rolling_example.solver_budget(3600, 3, 3300), 3300)
+        self.assertEqual(rolling_example.solver_budget(300, 2), 149)
+        self.assertEqual(rolling_example.solver_budget(250, 1), 249)
+        self.assertEqual(rolling_example.solver_budget(.5, 1), 0)
+        self.assertEqual(rolling_example.solver_budget(10, 3, 3300), 9)
+        with self.assertRaises(ValueError):
+            rolling_example.run(3600, initial_seconds=3600)
+
     def test_arrivals_are_single_services_revealed_before_opening(self):
         ins = load_instance(rolling_example.ROOT/'data/InstanzCPLEX_HCSRP_25_1.txt')
         release = rolling_example.release_times(ins)

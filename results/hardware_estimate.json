@@ -1,0 +1,50 @@
+{
+  "accessed": "2026-12-07",
+  "estimate_is_measured_hhcrsp_speedup": false,
+  "baseline_cpu": "AMD Ryzen 7 PRO 4750U",
+  "baseline_passmark_single_thread": 2441,
+  "comparison_cpu": "Intel Core Ultra 9 275HX",
+  "comparison_passmark_single_thread": 4693,
+  "score_ratio": 1.922572716099959,
+  "initial_55_minutes_projection": 28.60750053270829,
+  "assumptions": [
+    "Proportional scaling with published average single-thread score.",
+    "Same model, solver build and comparable search work.",
+    "Sustained cooling, power and memory conditions must be tested."
+  ],
+  "sources": [
+    {
+      "title": "AMD Ryzen 7 PRO 4750U benchmark",
+      "url": "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+PRO+4750U",
+      "verified_claim": "Single-thread score 2441"
+    },
+    {
+      "title": "Intel Core Ultra 9 275HX benchmark",
+      "url": "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+Ultra+9+275HX",
+      "verified_claim": "Single-thread score 4693"
+    },
+    {
+      "title": "HiGHS 1.12.0 parallelism",
+      "url": "https://github.com/ERGO-Code/HiGHS/blob/v1.12.0/docs/src/parallel.md",
+      "verified_claim": "MIP parallelism limited to symmetry detection, clique queries and analytic centre"
+    },
+    {
+      "title": "Lenovo ThinkPad T14s Gen 1 AMD",
+      "url": "https://psref.lenovo.com/product/ThinkPad/ThinkPad_T14s_Gen_1_AMD",
+      "verified_claim": "Ryzen 7 PRO 4750U 8 cores 16 threads, 1.7 GHz base, 4.1 GHz boost, DDR4-3200"
+    },
+    {
+      "title": "Intel Core Ultra 9 275HX specifications",
+      "url": "https://www.intel.com/content/www/us/en/products/sku/242293/intel-core-ultra-9-processor-275hx-36m-cache-up-to-5-40-ghz/specifications.html",
+      "verified_claim": "24 cores, 8 performance cores and 16 efficient cores, up to 5.4 GHz, DDR5-6400 support"
+    }
+  ],
+  "measured_episode_minutes": 40.40212089999889,
+  "projected_episode_minutes": 21.014612639441147,
+  "measured_initial_minutes": 40.02952133166448,
+  "projected_initial_minutes": 20.820810051266356,
+  "episode_sensitivity_minutes": [
+    20.201060449999446,
+    26.934747266665926
+  ]
+}
