@@ -19,11 +19,11 @@ Activate with `.venv\Scripts\activate` on Windows or `source .venv/bin/activate`
 ```sh
 python -m pip install -r requirements.txt
 python python/download_data.py
-python python/test_model.py
+python -m unittest discover -s python
 python python/run_instance.py --instance A1 --seconds 60
 ```
 
-The A1 baseline objective is approximately 218.198550. A valid solution contains complete routes and service starts, six independently recomputed measures, solver status, lower bound and relative gap. The eleven regression tests cover important scheduling invariants and the optional incumbent bounds.
+The A1 baseline objective is approximately 218.198550. A valid solution contains complete routes and service starts, six independently recomputed measures, solver status, lower bound and relative gap. The thirteen regression tests cover important scheduling invariants and the optional incumbent bounds.
 
 To give the larger B1 instance twenty minutes:
 
@@ -91,3 +91,19 @@ The additional 600-second experiment with incumbent-based bounds returned no new
 ## Comparing attainable schedules
 
 Run `python python/plot_pareto.py` to redraw the stacked-bar comparison from stored results without solving any model. The figure shows eight distinct six-objective profiles from the 13 recorded runs, ordered by distance. Its segments show distance, total tardiness and unfamiliarity, each scaled from its observed minimum to maximum. Raw values remain beside the bars. Total bar length is not a decision-maker ranking. `results/pareto_comparison.csv` records the original IDs, duplicate groups, displayed measures and normalized values. `results/pareto_display_scales.json` makes the display scales explicit. The other three objectives remain in the comparison CSV and schedule navigator.
+
+## Larger rolling-horizon example
+
+The B1 extension has five caregivers, 25 patients and 33 service operations. It starts with 21 known patients, reveals patients 6 and 3 at minute 180, and reveals patients 1 and 4 at minute 300. All four requests arrive before their original earliest service times. Original benchmark data are unchanged. The example uses policy-D weights, familiarity seed 11, deterministic original durations and no additional freeze interval. Travel and services already begun remain committed.
+
+```sh
+python python/rolling_example.py --seconds 1800
+python python/summarize_rolling.py
+python -m unittest discover -s python -p test_rolling.py -v
+```
+
+The 1800-second budget is shared across the three epochs. It is not a separate 30-minute cap for every optimization. The runner checkpoints every decision in `results/B1_rolling_1800s.json`. A feasible constructive fallback is independently validated before each call and retained if the optimizer fails to improve it. It is not passed to HiGHS as a warm start. Existing announced work is retained in the fallback and new single-service requests are appended.
+
+The summary command independently validates the stored schedules and writes the epoch table, visit-level CSV, manuscript summary and three-panel figure. The figure distinguishes committed work, adjustable visits and new requests. Its final panel labels patients, including repeated numbers for double services. Bounds and gaps apply to the individual residual objectives, not to an optimal online policy. The physical simulation clock is paused during optimization, so this is not a real-time deployment guarantee.
+
+The recorded B1 rolling run used 664.4 seconds in total (11.1 minutes). The initial residual solution has an 18.34% gap. The minute-180 and minute-300 solves report optimal status within the requested relative tolerance. All 33 operations are served, with distance 1340.046, total tardiness 139.663 minutes, maximum tardiness 82.822 minutes and unfamiliarity 6. There are no caregiver-assignment revisions and 146.119 minutes of cumulative appointment-time revisions. The result file records the original input checksum instead of redistributing the input matrix.

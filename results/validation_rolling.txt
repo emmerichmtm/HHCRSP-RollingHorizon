@@ -1,0 +1,25 @@
+test_baseline_cutoff_cannot_be_used_with_other_objectives (test_model.ScientificChecks.test_baseline_cutoff_cannot_be_used_with_other_objectives) ... ok
+test_chebyshev_allows_negative_achievement (test_model.ScientificChecks.test_chebyshev_allows_negative_achievement) ... ok
+test_cross_epoch_dependency (test_model.ScientificChecks.test_cross_epoch_dependency) ... ok
+test_frozen_schedule (test_model.ScientificChecks.test_frozen_schedule) ... ok
+test_impossible_objective_cutoff_is_rejected_by_model (test_model.ScientificChecks.test_impossible_objective_cutoff_is_rejected_by_model) ... ok
+test_incumbent_bound_preserves_optimum_and_late_starts (test_model.ScientificChecks.test_incumbent_bound_preserves_optimum_and_late_starts) ... ok
+test_missed_hard_lag_infeasible (test_model.ScientificChecks.test_missed_hard_lag_infeasible) ... ok
+test_published_A1 (test_model.ScientificChecks.test_published_A1) ... ok
+test_soft_deadlines_and_distinct_caregivers (test_model.ScientificChecks.test_soft_deadlines_and_distinct_caregivers) ... ok
+test_validator_rejects_wrong_coverage (test_model.ScientificChecks.test_validator_rejects_wrong_coverage) ... ok
+test_zero_tardiness_weight_reports_actual_lateness (test_model.ScientificChecks.test_zero_tardiness_weight_reports_actual_lateness) ... ok
+test_arrivals_are_single_services_revealed_before_opening (test_rolling.RollingExampleChecks.test_arrivals_are_single_services_revealed_before_opening) ... ok
+Epoch 0: 29 residual operations, 0 committed. Solver limit 9.00 s. Validated fallback 672.260.
+Epoch 0: selected fallback, objective 672.260, gap None, elapsed 0.00 s.
+Epoch 180: 21 residual operations, 10 committed. Solver limit 14.00 s. Validated fallback 751.908.
+Epoch 180: selected fallback, objective 751.908, gap None, elapsed 0.01 s.
+Epoch 300: 15 residual operations, 18 committed. Solver limit 28.99 s. Validated fallback 680.528.
+Epoch 300: selected fallback, objective 680.528, gap None, elapsed 0.01 s.
+Complete: 33 operations served. Metrics [1736.549, 691.4709089999997, 301.435158, 4.0, 0.0, 0.0]. Wall time 0.01 s. Saved temporary test output.
+test_no_solver_incumbent_preserves_feasible_service_and_commitments (test_rolling.RollingExampleChecks.test_no_solver_incumbent_preserves_feasible_service_and_commitments) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 1.330s
+
+OK
