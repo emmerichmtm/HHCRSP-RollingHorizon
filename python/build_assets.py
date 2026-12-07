@@ -10,7 +10,7 @@ for _,r in static.iterrows():lines.append(f"{r['instance']} & {r['published']:.1
 lines.extend([r'\bottomrule',r'\end{tabular*}',r'\end{table}'])
 (ROOT/'results/static_table.tex').write_text('\n'.join(lines),encoding='utf8')
 d=pd.read_csv(ROOT/'results/dynamic.csv'); means=d.groupby('policy').mean(numeric_only=True)
-lines=[r'\begin{table}[t]',r'\caption{Dynamic pilot. Means over nine daily episodes per policy. The measures are distance $D$, tardiness $T$, unfamiliarity $C$ and announced-time revisions $S$. All runs serve 13 operations; all residual solves reach the target gap.}',r'\label{tab:dynamic}',r'\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrr}',r'\toprule',r'\rowcolor{ChapterTint} Policy & $D$ & $T$ (min) & $C$ & $S$ (min)\\\midrule']
+lines=[r'\begin{table}[t]',r'\caption{Dynamic pilot. Means over nine daily episodes per policy. The measures are distance $D$, tardiness $T$, unfamiliarity $C$ and announced-time revisions $S$. All runs serve 13 operations. All residual solves reach the target gap.}',r'\label{tab:dynamic}',r'\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrr}',r'\toprule',r'\rowcolor{ChapterTint} Policy & $D$ & $T$ (min) & $C$ & $S$ (min)\\\midrule']
 for p,r in means.iterrows():lines.append(f"{p} & {r['D']:.3f} & {r['T']:.3f} & {r['unfamiliarity']:.3f} & {r['shift_minutes']:.3f}"+r'\\')
 lines.extend([r'\bottomrule',r'\end{tabular*}',r'\end{table}'])
 (ROOT/'results/dynamic_table.tex').write_text('\n'.join(lines),encoding='utf8')

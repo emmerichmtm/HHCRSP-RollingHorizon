@@ -19,7 +19,9 @@ for name,file in [('Original','B1.json'),('Longer run','B1_1200s.json'),
                         T=measured[1],Tmax=measured[2],status=result['status']))
 with (OUT/'B1_comparison.csv').open('w',newline='') as f:
     writer=csv.DictWriter(f,fieldnames=records[0].keys());writer.writeheader();writer.writerows(records)
-lines=[r'\begin{table}[t]',r'\caption{B1 with 25 patients, five caregivers and 33 operations. All incumbents pass the independent validator. Each row reports its own solve time and certificate. The final row, when present, additionally uses the incumbent from the longer run.}',
+caption=r'B1 with 25 patients, five caregivers and 33 operations. All incumbents pass the independent validator. Each row reports its own solve time and certificate.'
+if len(records)==3:caption+=' The final row additionally uses the incumbent from the longer run.'
+lines=[r'\begin{table}[t]',r'\caption{'+caption+'}',
        r'\label{tab:b1}',r'\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrr}',r'\toprule',
        r'\rowcolor{ChapterTint} Run & Time (s) & $Z$ & Bound & Gap (\%)\\\midrule']
 for r in records:
@@ -36,8 +38,14 @@ if len(records)==3:
     prose+=rf'''A further 600-second solve uses the validated longer-run incumbent to derive the objective-based start bounds from Sect.~\ref{{sec:structure}}. This run returns ${bounded['objective']:.3f}$ with bound ${bounded['lower_bound']:.3f}$ and gap ${100*bounded['gap']:.2f}\%$. This is an additional solve after the 1200-second run, so its computational budget includes that preceding run. It changes the search formulation, while retaining the original objective, soft deadlines and service constraints. No incumbent warm start is passed to the optimizer.
 
 '''
+elif (OUT/'B1_600s_bounded.json').exists():
+    prose+=r'''An additional 600-second solve used the longer-run incumbent to derive the objective-based start bounds. It did not return a new incumbent within its time limit. The earlier feasible schedule is therefore retained. Valid bounds alone do not ensure faster discovery of a feasible integer schedule, particularly when no incumbent warm start is supplied. This unsuccessful additional search is recorded in the software results. An interface that accepts incumbent starts would allow a controlled comparison with and without that information. The stored feasible solution and bound settings define a reproducible test case for this next step.
+
+'''
 best=min(records,key=lambda r:r['objective'])
-prose+=rf'''The original paper reports a CPLEX incumbent of $1134.9$ after 36\,000 seconds and a heuristic value of $458.9$ on B1. Our best validated value, ${best['objective']:.3f}$, is ${(best['objective']/458.9-1)*100:.2f}\%$ above that published heuristic value. Different hardware, implementations and search budgets prevent a controlled speed comparison. The heuristic value is a comparison target, not an optimality certificate. The remaining solver gap still leaves better schedules possible. These results strengthen the replication beyond set A while motivating route decomposition and tighter temporal reasoning for larger instances.
+relative=(best['objective']/458.9-1)*100
+relation='above' if relative>=0 else 'below'
+prose+=rf'''The original paper reports a CPLEX incumbent of $1134.9$ after 36\,000 seconds and a heuristic value of $458.9$ on B1. Our best validated value, ${best['objective']:.3f}$, is ${abs(relative):.2f}\%$ {relation} that published heuristic value. Different hardware, implementations and search budgets prevent a controlled speed comparison. The heuristic value is a comparison target, not an optimality certificate. The remaining solver gap still leaves better schedules possible. These results strengthen the replication beyond set A while motivating route decomposition and tighter temporal reasoning for larger instances.
 '''
 (OUT/'B1_discussion.tex').write_text(prose)
 print(json.dumps(records,indent=2))

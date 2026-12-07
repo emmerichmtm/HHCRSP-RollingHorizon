@@ -1,0 +1,15 @@
+{
+  "status": 1,
+  "message": "Time limit reached. (HiGHS Status 13: model_status is Time limit reached; primal_status is None)",
+  "seconds": 600.1492964997888,
+  "validated": false,
+  "run_metadata": {
+    "instance": "B1",
+    "limit_seconds": 600.0,
+    "timestamp_utc": "2026-12-07T10:59:54.042183+00:00",
+    "python": "3.13.15",
+    "scipy": "1.18.1",
+    "numpy": "2.5.5",
+    "platform": "Windows-11-10.0.26200-SP0"
+  }
+}

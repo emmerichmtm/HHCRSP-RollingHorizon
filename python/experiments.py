@@ -223,7 +223,7 @@ def plots():
                 ax.set_ylim(0,1); ax.text(.5,.5,'No recorded revisions',ha='center',transform=ax.transAxes,fontsize=9)
         for ext in ('pdf','svg'):fig.savefig(FIG/f'dynamic_policies.{ext}')
         plt.close(fig)
-        obj=json.loads((OUT/'dynamic_11_D_1.json').read_text()); plot_schedule(obj['instance'],obj['solution'],FIG/'dynamic_D','Policy D: seed 11, day 1; arrivals at minute 180',epochs=(180,300))
+        obj=json.loads((OUT/'dynamic_11_D_1.json').read_text()); plot_schedule(obj['instance'],obj['solution'],FIG/'dynamic_D','Policy D: seed 11, day 1, arrivals at minute 180',epochs=(180,300))
     if (OUT/'pareto.csv').exists():
         df=pd.read_csv(OUT/'pareto.csv').dropna(subset=['D']); fig,ax=plt.subplots(figsize=(6,3.5),layout='constrained')
         for method,marker in [('payoff','s'),('chebyshev','o'),('epsilon','^')]:

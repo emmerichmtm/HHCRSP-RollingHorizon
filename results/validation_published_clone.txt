@@ -1,0 +1,10 @@
+Downloading original Mankowska--Meisel--Bierwirth benchmark archive.
+Verified 11 original inputs. Cite DOI 10.1007/s10729-013-9243-1.
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 1.797s
+
+OK
+Solving A1 with a 60-second limit.
+Status: 0. Validated: True. Saved: work\published_A1.json
+Objective: 218.198550. Lower bound: 218.198550. Relative gap: 0.000000%.

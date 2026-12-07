@@ -1,0 +1,10 @@
+{
+  "instance": "B1",
+  "requested_seconds": 1200,
+  "solve_seconds": 1200.1416966002434,
+  "model": "original static equal-third formulation, no incumbent bounds",
+  "completed_local": "2026-12-07T12:49:32.592207+02:00",
+  "source_result_sha256": "1260fe427b1c068551daedffd4e4aec54fc5d1210bc5a7a8637fe75b8d07add3",
+  "environment": "environment.json",
+  "validation": "Independent route, timing, eligibility, lag and distinct-caregiver checks passed."
+}
