@@ -225,13 +225,8 @@ def plots():
         plt.close(fig)
         obj=json.loads((OUT/'dynamic_11_D_1.json').read_text()); plot_schedule(obj['instance'],obj['solution'],FIG/'dynamic_D','Policy D: seed 11, day 1, arrivals at minute 180',epochs=(180,300))
     if (OUT/'pareto.csv').exists():
-        df=pd.read_csv(OUT/'pareto.csv').dropna(subset=['D']); fig,ax=plt.subplots(figsize=(6,3.5),layout='constrained')
-        for method,marker in [('payoff','s'),('chebyshev','o'),('epsilon','^')]:
-            q=df[df.method==method];sc=ax.scatter(q.D,q.C,c=q['T'],cmap='viridis',marker=marker,s=45,label={'payoff':'Payoff','chebyshev':'Achievement','epsilon':'Epsilon constraint'}[method],vmin=df['T'].min(),vmax=max(1,df['T'].max()),edgecolor='black',lw=.4)
-        ax.set(xlabel='Travel distance',ylabel='Unfamiliarity',title='Validated attainable schedules; colour = tardiness')
-        ax.legend(loc='lower center',bbox_to_anchor=(.5,1.01),ncol=3,fontsize=9,frameon=False); ax.set_title('Attainable schedules on A1',pad=30); ax.margins(x=.08,y=.12); fig.colorbar(sc,ax=ax,label='Total tardiness (min)')
-        for ext in ('pdf','svg'):fig.savefig(FIG/f'pareto.{ext}')
-        plt.close(fig)
+        from plot_pareto import plot_pareto
+        plot_pareto(ROOT)
 
 
 if __name__=='__main__':

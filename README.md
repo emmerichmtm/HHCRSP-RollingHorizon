@@ -87,3 +87,7 @@ The new Python code is released under the MIT license. The separate book chapter
 All listed schedules are independently validated. Each gap is the certificate from that run. The original paper reports a heuristic value of 458.9. Different hardware and search budgets prevent a controlled speed comparison.
 
 The additional 600-second experiment with incumbent-based bounds returned no new incumbent. The validated 1200-second solution is retained. The unsuccessful attempt is preserved in `results/B1_600s_bounded.json`. Bounds alone did not accelerate feasible-solution discovery in this experiment. A solver interface accepting the known feasible incumbent would enable a useful follow-up comparison.
+
+## Comparing attainable schedules
+
+Run `python python/plot_pareto.py` to redraw the stacked-bar comparison from stored results without solving any model. The figure shows eight distinct six-objective profiles from the 13 recorded runs, ordered by distance. Its segments show distance, total tardiness and unfamiliarity, each scaled from its observed minimum to maximum. Raw values remain beside the bars. Total bar length is not a decision-maker ranking. `results/pareto_comparison.csv` records the original IDs, duplicate groups, displayed measures and normalized values. `results/pareto_display_scales.json` makes the display scales explicit. The other three objectives remain in the comparison CSV and schedule navigator.
