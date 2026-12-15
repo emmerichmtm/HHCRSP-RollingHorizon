@@ -1,20 +1,23 @@
 # Home health care routing and scheduling
 
-Research software for the interdependent-service HHCRSP of Mankowska, Meisel and Bierwirth, extended with rolling-horizon execution, caregiver familiarity, appointment stability and multiobjective schedule exploration.
+Research software for the interdependent-service HHCRSP of Mankowska, Meisel and Bierwirth, extended with rolling-horizon execution, continuity of care through caregiver familiarity, plan stability and multiobjective schedule exploration.
 
 The software uses SciPy/HiGHS. It preserves hard earliest starts, soft preferred latest starts, distinct caregivers for double services, both lag bounds and the equal-third baseline objective. It is an experimental research implementation, not clinical scheduling software.
 
 ## Install and run
 
-Use Python 3.13. The dependency versions below reproduce the recorded environment.
+Use Python 3.13 and the versions pinned in `requirements.txt`. The recorded environment uses SciPy 1.18.1 and bundled HiGHS 1.12.0. Exact versions are recorded in `results/environment.json` and `results/hardware_observation.json`. Runs on a different solver build can choose different alternate optima and have different timings. Rerun the validation checks after changing dependencies.
+
+The solver and saved results used for the chapter's extended rolling-horizon experiment are preserved at [commit `16cd3edcdab64`](https://github.com/emmerichmtm/HHCRSP-RollingHorizon/commit/16cd3edcdab640dfd35f941ecd624025b6df7d74). The checkout command below selects that version. This README contains the installation and reproduction details accompanying the concise software overview in Section 8 of the chapter.
 
 ```sh
 git clone https://github.com/emmerichmtm/HHCRSP-RollingHorizon.git
 cd HHCRSP-RollingHorizon
+git checkout 16cd3edcdab640dfd35f941ecd624025b6df7d74
 python -m venv .venv
 ```
 
-Activate with `.venv\Scripts\activate` on Windows or `source .venv/bin/activate` on Linux/macOS, then run:
+Activate with `.venv\Scripts\Activate.ps1` in Windows PowerShell, `.venv\Scripts\activate.bat` in Windows Command Prompt, or `source .venv/bin/activate` on Linux/macOS. Then run:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -23,7 +26,9 @@ python -m unittest discover -s python
 python python/run_instance.py --instance A1 --seconds 60
 ```
 
-The A1 baseline objective is approximately 218.198550. A valid solution contains complete routes and service starts, six independently recomputed measures, solver status, lower bound and relative gap. The fourteen regression tests cover important scheduling invariants and the optional incumbent bounds.
+The downloader acquires authentic benchmark files and verifies their SHA256 checksums. Use this downloader for numerical reproduction. A manuscript-editor source export can normalize text-file line endings and should not be used as the source of checksum-verified benchmark inputs. The data retain their original attribution and are not relicensed with the code.
+
+The first solve writes `results/A1_60s.json`. The A1 baseline objective is approximately 218.198550. A valid solution contains complete routes and service starts, six independently recomputed measures (travel distance, total tardiness, maximum tardiness, unfamiliarity, assignment revisions and appointment-time revisions), solver status, lower bound and relative gap. The fourteen regression tests comprise eleven model tests and three rolling-example tests. They cover scheduling invariants, optional incumbent bounds and rolling-horizon state transfer.
 
 To give the larger B1 instance twenty minutes:
 
@@ -40,7 +45,7 @@ python python/summarize_b1.py
 
 This is a sequential experiment with 1800 seconds of requested optimization time. It does not pass a warm start to HiGHS. The additional bounds use the original equal-third objective and preserve improving schedules. They do not turn soft patient deadlines into hard limits.
 
-Results are saved under `results/`. A time-limited incumbent must not be called optimal. Read its validation flag, status and gap. Timings and alternate optimal schedules can vary across machines and solver builds.
+Results are saved under `results/`. Repeating a command can replace its generated output, so use a separate checkout for fresh experiments if you want to keep the archived evidence untouched. The single-instance runner also accepts `--output` with a different result path. The time limit controls optimization time and does not guarantee optimality. A time-limited incumbent must not be called optimal. Read its validation flag, status and gap. Timings and alternate optimal schedules can vary across machines and solver builds.
 
 ## Reproduce the study
 
@@ -53,9 +58,25 @@ python python/build_assets.py
 python python/toy_pareto_demo.py --out results/toy
 ```
 
-`all` runs the first four stages. The static experiment uses 60 seconds per instance. The dedicated command above reproduces the longer B1 run separately and preserves the earlier result. Dynamic solves use 15 seconds and preference solves 30 seconds. Epsilon CSV entries record the second solve's time, not total two-stage latency.
+`all` runs the first four stages. The static experiment uses 60 seconds per instance. The dedicated command above reproduces the longer B1 run separately and preserves the earlier result. Dynamic solves use 15 seconds and preference solves 30 seconds. Epsilon CSV entries record the second solve's time, not total two-stage latency. The original first-stage timing and certificate records were overwritten by final tie-breaking records and cannot be recovered from these files. Do not infer end-to-end preference response times or unrecorded first-stage certificates.
 
-Open `navigator.html` in a browser to compare stored schedules. Preference controls select among validated cached schedules. They do not launch a new optimization or establish the complete Pareto frontier. The Python `solve` function supports fresh weighted, augmented Chebyshev and epsilon-constrained solves.
+`plots` redraws the original study graphics from saved results. `python/build_assets.py` produces the tables, summary statistics, navigator and schedule images. `python/plot_pareto.py` draws the stacked-bar comparison separately. These inspection commands do not run a new optimization. Fresh experiment commands can be slower or select different alternate optima.
+
+Open `navigator.html` in a browser, keeping the accompanying `figures` directory in place. It works locally without a server or network connection and compares stored schedules. Preference controls select among validated cached schedules. They do not launch a new optimization or establish the complete Pareto frontier. The navigator reports when no stored schedule satisfies the requested preference bounds. The Python `solve` function supports fresh weighted, augmented Chebyshev and epsilon-constrained solves.
+
+## Reproduction map
+
+The following paths are relative to the repository root. The stored schedules and their objective components can be inspected without repeating the optimization.
+
+| Study or record | Settings and saved evidence |
+|---|---|
+| Static verification | `results/static.csv` and `results/A1.json` through `results/A10.json` contain objectives, components, schedules and certificates. `python/run_instance.py` runs a selected instance. |
+| Static B1 | `results/B1.json`, `results/B1_1200s.json` and `results/B1_600s_bounded.json` preserve the separate attempts. `results/B1_comparison.csv` summarizes them. |
+| Smaller rolling-horizon study | `results/dynamic.csv` records each seed, policy and day. Files such as `results/dynamic_11_D_1.json` contain the adapted instance, residual solves and executed schedule. `python/experiments.py` specifies scenario generation and familiarity updates. |
+| Freeze-duration comparison | `results/freeze.csv` and `results/freeze_0.json`, `results/freeze_30.json` and `results/freeze_60.json` retain the three scenarios. |
+| Larger rolling-horizon study | `results/B1_rolling_1800s.json` and `results/B1_rolling_3600s.json` retain both budgets, release events, states, fallbacks and solutions. Their original input is identified by its checksum. `results/rolling_B1_epochs.csv` and `results/rolling_B1_budget_comparison.csv` summarize the extended run and initial-budget comparison. |
+| Preference comparison | `results/pareto.json`, `results/pareto.csv` and `results/payoff.json` contain all thirteen final records and the achievement scales. `results/pareto_comparison.csv` and `results/pareto_display_scales.json` record the stacked-bar data and normalization. First-stage timing records are unavailable. |
+| Environment | `requirements.txt`, `results/environment.json`, `results/hardware_observation.json` and `results/hardware_estimate.json` distinguish the recorded software and hardware from the prospective hardware estimate. |
 
 ## Contents and evidence
 
@@ -75,7 +96,7 @@ The original benchmark data are downloaded from the authors' [research-data page
 
 Mankowska, D. S., Meisel, F., and Bierwirth, C. (2014). *The home health care routing and scheduling problem with interdependent services*. Health Care Management Science 17, 15–30. [DOI](https://doi.org/10.1007/s10729-013-9243-1).
 
-The new Python code is released under the MIT license. The separate book chapter, earlier manuscripts, prompt and publisher template are not part of this software release. Software preparation used AI assistance. The repository records a reproducible research prototype and makes no claim of clinical validation or editorial acceptance.
+The new Python code is released under the MIT license. The separate book chapter, earlier manuscripts, prompt and publisher template are not part of this software release. Software preparation used AI assistance. The repository provides a ready-to-use research implementation and makes no claim of clinical validation or editorial acceptance. Adapting it to a care provider additionally requires validated input data, local caregiver qualifications and service requirements, and an agreed procedure for infeasibility and human decisions.
 
 ## Preserved B1 comparisons
 
@@ -94,7 +115,7 @@ Run `python python/plot_pareto.py` to redraw the stacked-bar comparison from sto
 
 ## Two rolling-horizon examples
 
-The chapter retains the smaller A1 example first: three caregivers, ten patients and thirteen service operations. It compares four policies over three seeds and three successive days per seed. The larger B1 example follows, with five caregivers, 25 patients and 33 operations. Both preserve the Mankowska baseline's qualifications, soft latest starts, hard earliest starts, distinct caregivers and clinical lag bounds.
+The chapter retains the smaller A1 example first: three caregivers, ten patients and thirteen service operations. It compares four policies over three seeds and three successive days per seed. The larger B1 example follows, with five caregivers, 25 patients and 33 operations. Both preserve the Mankowska baseline's qualifications, soft latest starts, hard earliest starts, distinct caregivers and service-pair lag bounds.
 
 The B1 extension starts with 21 known patients, reveals patients 6 and 3 at minute 180, and reveals patients 1 and 4 at minute 300. All four requests arrive before their original earliest service times. Original benchmark data are unchanged. The example uses policy-D weights, familiarity seed 11, deterministic original durations and no additional freeze interval. Travel and services already begun remain committed.
 
@@ -104,7 +125,9 @@ python python/summarize_rolling.py --compare results/B1_rolling_1800s.json
 python -m unittest discover -s python
 ```
 
-The 3600-second wall-clock budget covers the three epochs together. The first call receives at most 3300 seconds. Later calls share the actual remaining budget. The runner checkpoints every decision in `results/B1_rolling_3600s.json`. The original 1800-second-budget run is preserved. To repeat that allocation, use `--seconds 1800` without `--initial-seconds`. To draw the old result, pass `--input results/B1_rolling_1800s.json` to the summarizer.
+The 3600-second wall-clock budget covers the three epochs together. The first call receives at most 3300 seconds. Later calls share the actual remaining budget. Without `--initial-seconds`, the remaining budget is divided evenly among the remaining epochs. The runner checkpoints every decision in `results/B1_rolling_3600s.json`. The original 1800-second-budget run is preserved. To repeat that allocation, use `--seconds 1800` without `--initial-seconds`. To draw the old result, pass `--input results/B1_rolling_1800s.json` to the summarizer.
+
+The summary command independently validates the saved residual schedules and their reconstruction with retained prefixes. It regenerates the epoch table and figure without running another optimization. The optional `--compare` argument additionally regenerates the initial-budget comparison. To regenerate only the extended run's tables and figure, use `python python/summarize_rolling.py` with no arguments.
 
 A feasible constructive fallback is independently validated before each call and retained if the optimizer fails to improve it. It is not passed to HiGHS as a warm start. Existing announced work is retained in the fallback and new single-service requests are appended. The extended solve starts afresh and does not resume a saved search tree.
 
